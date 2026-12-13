@@ -1,17 +1,17 @@
 import base64
 import dataclasses
 import html
+import json
 import os
 import re
 import secrets
 import string
-import json
 import sys
 import time
 import urllib
 from enum import Enum
 from shutil import copyfile
-from typing import Dict, Tuple, Union, Optional
+from typing import Dict, Optional, Tuple, Union
 
 import requests
 from dataclasses_json import dataclass_json
@@ -83,16 +83,19 @@ class Kobo:
             jsonResponse = response.json()
         except:
             debug_data(f"Activation check response: {response.text}")
-            raise KoboException(f"Error checking the activation status. The response format was unexpected.")
-        
+            raise KoboException(
+                "Error checking the activation status. The response format was unexpected."
+            )
+
         if jsonResponse["Status"] == "Complete":
-            debug_data(f"Activation check response", {json.dumps(jsonResponse)})
-            redirectUrl = jsonResponse[ "RedirectUrl" ]
-            parsed = urllib.parse.urlparse( redirectUrl )
-            parsedQueries = urllib.parse.parse_qs( parsed.query )
-            userId = parsedQueries[ "userId" ][ 0 ]
-            userKey = parsedQueries[ "userKey" ][ 0 ]
-            userEmail = parsedQueries[ "email" ][ 0 ]
+            debug_data("Activation check response", {json.dumps(jsonResponse)})
+            redirectUrl = jsonResponse["RedirectUrl"]
+            parsed = urllib.parse.urlparse(redirectUrl)
+            parsedQueries = urllib.parse.parse_qs(parsed.query)
+            userId = parsedQueries["userId"][0]
+            userKey = parsedQueries["userKey"][0]
+            # Kobo now returns a blank/missing email; UserKey/DeviceId still identify the user.
+            userEmail = parsedQueries.get("email", [""])[0]
             return userEmail, userId, userKey
 
         return None
@@ -453,7 +456,7 @@ class Kobo:
     # embed=ProductMetadata query parameter set).
     def GetMyBookList(self) -> list:
         if not self.user.AreAuthenticationSettingsSet():
-            raise NotAuthenticatedException(f'User {self.user.Email} is not authenticated')
+            raise NotAuthenticatedException(f'User {self.user.DisplayName} is not authenticated')
 
         fullBookList = []
         syncToken = ""
@@ -501,7 +504,7 @@ class Kobo:
         try:
             response = self.Session.get(ebook_url, headers=headers, hooks=hooks)
             response.raise_for_status()
-        except requests.HTTPError as err:
+        except requests.HTTPError:
             response = self.Session.get(audiobook_url, headers=headers, hooks=hooks)
             response.raise_for_status()
         jsonResponse = response.json()
