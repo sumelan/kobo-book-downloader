@@ -9,3 +9,4 @@ venv/
 kobo_downloads/
 build/
 dist/
+result/

@@ -17,13 +17,13 @@
 
       kobodl = python.pkgs.buildPythonApplication {
         pname = "kobodl";
-        version = "0.14.1";
+        version = "0.14.2";
 
         # Build the very checkout this flake lives in (no hash needed)
         src = self;
 
         pyproject = true;
-        build-system = [python.pkgs.poetry-core];
+        build-system = [python.pkgs.hatchling];
 
         dependencies = with python.pkgs; [
           click
