@@ -17,7 +17,7 @@
 
       kobodl = python.pkgs.buildPythonApplication {
         pname = "kobodl";
-        version = "0.14.2";
+        version = "0.15.0";
 
         # Build the very checkout this flake lives in (no hash needed)
         src = self;
@@ -29,6 +29,7 @@
           click
           dataclasses-json
           flask
+          mutagen
           pycryptodome
           requests
           tabulate
