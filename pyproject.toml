@@ -14,7 +14,7 @@ version = "0.15.0"
 description = "Kobo Book Downloader"
 readme = "README.md"
 license = "Unlicense"
-authors = [{ name = "Brandon Davis", email = "kobodl@subdavis.com" }]
+authors = [{ name = "Brandon Davis", email = "kobodl@brandonadavis.com" }]
 keywords = ["Kobo", "eBook", "Audiobook", "Downloader", "DRM"]
 requires-python = ">=3.9"
 dependencies = [
