@@ -41,6 +41,7 @@
         pythonRelaxDeps = [
           "flask"
           "dataclasses-json"
+          "pycryptodome" # nixpkgs ships 4.x, pyproject.toml says <4
           "tabulate"
           "setuptools"
         ];
