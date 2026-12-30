@@ -1,31 +1,35 @@
 {
   description = "kobodl: download (and strip DRM from) Kobo ebooks and audiobooks";
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-  };
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
   outputs = {
     self,
     nixpkgs,
-    flake-utils,
-  }:
-    flake-utils.lib.eachDefaultSystem (system: let
-      pkgs = import nixpkgs {inherit system;};
-      python = pkgs.python3;
-
-      kobodl = python.pkgs.buildPythonApplication {
+  }: let
+    inherit (nixpkgs) lib;
+    forAllSystems = f:
+      lib.genAttrs lib.systems.flakeExposed (system: f nixpkgs.legacyPackages.${system});
+  in {
+    packages = forAllSystems (pkgs: {
+      default = pkgs.python3.pkgs.buildPythonApplication {
         pname = "kobodl";
-        version = "0.15.0";
-
-        # Build the very checkout this flake lives in (no hash needed)
-        src = self;
-
+        inherit ((lib.importTOML ./pyproject.toml).project) version;
         pyproject = true;
-        build-system = [python.pkgs.hatchling];
 
-        dependencies = with python.pkgs; [
+        # only rebuild when files relevant to the package change
+        src = lib.fileset.toSource {
+          root = ./.;
+          fileset = lib.fileset.unions [
+            ./pyproject.toml
+            ./README.md
+            ./kobodl
+          ];
+        };
+
+        build-system = [pkgs.python3Packages.hatchling];
+
+        dependencies = with pkgs.python3Packages; [
           click
           dataclasses-json
           flask
@@ -33,34 +37,29 @@
           pycryptodome
           requests
           tabulate
-          setuptools
         ];
 
-        # Upstream pins exact versions (flask == 3.1.3, tabulate < 0.9, ...).
-        # nixpkgs ships newer ones, so drop the bounds instead of patching the file.
-        pythonRelaxDeps = [
-          "flask"
-          "dataclasses-json"
-          "pycryptodome" # nixpkgs ships 4.x, pyproject.toml says <4
-          "tabulate"
-          "setuptools"
-        ];
+        pythonRelaxDeps = true;
 
-        # `dataclasses` is the Python 3.6 backport; on 3.7+ the stdlib module is used.
-        pythonRemoveDeps = ["dataclasses"];
+        # dataclasses is stdlib; setuptools appears unused at runtime
+        pythonRemoveDeps = ["dataclasses" "setuptools"];
 
-        doCheck = false; # upstream ships no tests
+        pythonImportsCheck = ["kobodl"];
+        doCheck = false;
 
         meta = {
-          description = "Download and remove DRM from Kobo ebooks and audiobooks";
-          homepage = "https://github.com/subdavis/kobo-book-downloader";
-          license = pkgs.lib.licenses.unlicense;
+          description = "Kobo book downloader";
+          homepage = "https://github.com/sumelan/kobo-book-downloader";
+          license = lib.licenses.unlicense;
           mainProgram = "kobodl";
         };
       };
-    in {
-      packages.default = kobodl;
-      packages.kobodl = kobodl; # so `nix run .#kobodl` works too
-      devShells.default = pkgs.mkShell {packages = [kobodl];};
     });
+
+    devShells = forAllSystems (pkgs: {
+      default = pkgs.mkShell {
+        inputsFrom = [self.packages.${pkgs.stdenv.hostPlatform.system}.default];
+      };
+    });
+  };
 }
